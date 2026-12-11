@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Blog Post</title>
+
+  <!-- Markdown renderer (loads from the web) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    /* ==========================================================
+       THEME — change these to restyle the whole page
+       ========================================================== */
+    :root {
+      --bg: #fdfcfa;
+      --text: #2b2b2b;
+      --muted: #6b6b6b;
+      --accent: #2f6fdb;         /* links, bullets, rules */
+      --highlight: #fff3a3;      /* ==highlighted text== */
+      --code-bg: #f1efea;
+      --border: #e4e1da;
+      --max-width: 720px;        /* width of the text column */
+      --row-gap: 0.75rem;        /* space between items in a row */
+      --font-body: Georgia, "Times New Roman", serif;
+      --font-head: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    /* Dark mode follows the visitor's system setting */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #17181b;
+        --text: #e6e4df;
+        --muted: #a09d97;
+        --accent: #7aa7ff;
+        --highlight: #6b5d12;
+        --code-bg: #24262b;
+        --border: #33363c;
+      }
+    }
+
+    /* ==========================================================
+       BASE
+       ========================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { font-size: 112.5%; }  /* 18px */
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .post {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 4rem 1.5rem 6rem;
+    }
+
+    /* ==========================================================
+       HEADINGS
+       ========================================================== */
+    h1, h2, h3, h4 {
+      font-family: var(--font-head);
+      line-height: 1.25;
+      margin: 2.5rem 0 0.75rem;
+      letter-spacing: -0.01em;
+    }
+    h1 { font-size: 2.4rem; letter-spacing: -0.02em; }
+    .post > h1:first-child { margin-top: 0; }
+    h2 { font-size: 1.6rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 1.25rem; }
+    h4 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+    /* A heading right after a media row sits a bit closer to it */
+    .media-row + h1, .media-row + h2 { margin-top: 1.5rem; }
+
+    /* ==========================================================
+       TEXT FORMATTING
+       ========================================================== */
+    p { margin: 0 0 1.25rem; }
+
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+    del { color: var(--muted); }
+
+    mark {
+      background: var(--highlight);
+      color: inherit;
+      padding: 0.05em 0.3em;
+      border-radius: 3px;
+    }
+
+    blockquote {
+      margin: 1.75rem 0;
+      padding: 0.25rem 0 0.25rem 1.25rem;
+      border-left: 4px solid var(--accent);
+      color: var(--muted);
+      font-style: italic;
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+
+    hr {
+      border: 0;
+      height: 1px;
+      background: var(--border);
+      margin: 3rem 0;
+    }
+
+    /* Lists (nested lists work automatically) */
+    ul, ol { padding-left: 1.5rem; margin: 0 0 1.25rem; }
+    li { margin: 0.35rem 0; }
+    li > ul, li > ol { margin: 0.35rem 0 0.5rem; }
+    ul li::marker { color: var(--accent); }
+    ol li::marker { color: var(--accent); font-family: var(--font-head); font-weight: 600; }
+
+    /* Code */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: var(--code-bg);
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin: 0 0 1.5rem;
+    }
+    pre code { background: none; padding: 0; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 1.5rem;
+      font-size: 0.9rem;
+      display: block;
+      overflow-x: auto;
+    }
+    th, td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-family: var(--font-head); }
+
+    /* ==========================================================
+       SINGLE IMAGES IN THE TEXT
+       ========================================================== */
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 0 auto;
+    }
+
+    figure { margin: 2rem 0; }
+    figure a { display: block; }
+    figure img {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      transition: transform 0.2s ease;
+    }
+    figure a:hover img { transform: scale(1.01); }
+
+    figcaption {
+      margin-top: 0.6rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    /* Wide image: put {wide} at the end of the caption line */
+    figure.wide {
+      margin-left: calc(50% - min(48vw, 600px));
+      margin-right: calc(50% - min(48vw, 600px));
+    }
+
+    /* ==========================================================
+       MEDIA ROWS (:::images and :::embed blocks)
+       Flexbox row that always spans the full text width.
+       1 item  → fills the whole row
+       2+ items → share the row equally, wrap on small screens
+       ========================================================== */
+    .media-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--row-gap);
+      width: 100%;
+      margin: 2rem 0;
+    }
+
+    /* Every item grows to fill the row; 220px is the smallest
+       an item can get before it wraps onto its own line */
+    .media-row > * {
+      flex: 1 1 220px;
+      min-width: 0;
+      margin: 0;
+    }
+
+    /* --- Image rows --- */
+    .media-row.images img {
+      width: 100%;
+      margin: 0;
+    }
+    /* Several images: same height, cropped neatly */
+    .media-row.images.multi img {
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+    }
+    /* One image: full width, keeps its own shape */
+    .media-row.images.single img {
+      height: auto;
+    }
+
+    /* --- Embed (iframe) rows --- */
+    .media-row.embeds > * { flex-basis: 280px; }
+    .embed {
+      position: relative;
+      aspect-ratio: 7/9;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--code-bg);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    .embed iframe {
+      position: absolute;
+      /* aspect-ratio:  9 / 16; */
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0;
+    }
+      .embed img {
+       display: block;
+       width: 100%;
+       height: auto;
+       object-fit: contain;
+     }
+    /* Optional shapes: :::embed square  or  :::embed tall */
+    .media-row.square .embed { aspect-ratio: 1 / 1; }
+    .media-row.tall .embed   { aspect-ratio: 3 / 4; }
+    .media-row.wide .embed   { aspect-ratio: 16 / 9; }  /* :::embed wide — for videos */
+
+    /* YouTube fallback when the page is opened straight from disk (file://) */
+    .embed .yt-fallback { position: absolute; inset: 0; display: block; }
+    .embed .yt-fallback img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+    .embed .yt-fallback span {
+      position: absolute; inset: auto 0 0 0; padding: .6rem .9rem;
+      background: rgba(0,0,0,.65); color: #fff; font-size: .9rem;
+    }
+
+    /* ==========================================================
+       RESPONSIVE
+       ========================================================== */
+    @media (max-width: 600px) {
+      html { font-size: 100%; }  /* 16px */
+      .post { padding: 2.5rem 1.1rem 4rem; }
+      h1 { font-size: 1.9rem; }
+      h2 { font-size: 1.4rem; }
+      figure.wide { margin-left: -1.1rem; margin-right: -1.1rem; }
+      figure.wide img { border-radius: 0; }
+      /* Embeds stack one per line on phones */
+      .media-row.embeds > * { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<article class="post" id="content"></article>
+
+<!-- ============================================================
+     ✏️  WRITE YOUR POST BELOW IN MARKDOWN
+     Everything between the two script tags is your post.
+
+     IMAGE ROW — one image per line, between :::images and :::
+       • 1 image  = spans the full text width
+       • 2+ images = sit side by side and share the width
+       • "Text in quotes" after the link becomes a caption
+
+         :::images
+         ![](assets/photo-1.png "Optional caption")
+         ![](assets/photo-2.png)
+         :::
+
+     EMBED (IFRAME) ROW — one per line, between :::embed and :::
+       • Paste a YouTube/Vimeo link, an embed URL,
+         or a whole <iframe ...></iframe> embed code
+       • 1 embed = full width, 2+ = side by side
+       • Optional shape: ":::embed square" or ":::embed tall"
+
+         :::embed
+         https://www.youtube.com/watch?v=VIDEO_ID
+         :::
+
+     Don't want a row somewhere? Just delete that block.
+     ============================================================ -->
+<script type="text/markdown" id="markdown">
+
+# Wave composition with Perlin Noise p5.js
+
+*Posted December 1, 2026*
+
+:::embed
+<iframe src="sketch.html" height="120vh"></iframe>
+:::
+
+## Introduction
+
+I have a confession. I'm still stuck on my ocean composition. Not sure if I'll ever get over it tbh... So here we are on part 2. For our creative prototyping assignment, we're supposed to create a composition using p5.js that has the following qualities: 
+
+- use trigonometric function to describe repeated motion
+- use time function to calculate the interval
+- de-synchronize the to movements from each other to create complex motion rhythm
+
+Try to use randomness and/or Perlin noise to create organic shapes.
+
+For this composition, I wanted to make 3 motion elements: a sun, a moon, and a noise pattern in the ocean body. The idea is to have the ocean body on the lower half of the canvas transparent, so that the colors of the sun and the moon shine through. Then the sun will move up and down vertically, while the moon rotates around the sun in a circular motion and tracks the vertical position of the sun. The ocean body will be a noise pattern that is generated using the Perlin noise function in p5.js.
+
+To get started I watched a great codding tutorial just to refresh on my trig. 
+
+:::embed wide
+https://www.youtube.com/watch?v=KUXShW3C9rs
+:::
+
+
+
+From that tutorial I got to this composition, with a sun moving vertically, and a small ellipse for the moon moving in a circular pattern. 
+
+##Iteration 1
+
+:::images
+![Iteration 1](assets/harmonic-ellipses-browser.png)
+:::
+
+Both motion patterns were tracking the mouseY position. I didn't want to change that, but I did want to change the rotation of the moon to take place based on the time function. 
+
+## Iteration 2/3/4
+
+:::images
+
+![Iteration 3](assets/harmonic-ellipses-browser2.png)
+:::
+
+:::images
+![Iteration 3](assets/harmonic-ellipses-browser3.png)
+![Iteration 4](assets/harmonic-ellipses-browser4.png)
+:::
+
+I messed around quite a bit with the rotation of the ellipse (the moon) around the sun. I wanted it to ultimately rotate going behind the sun position, and in a vertical but slightly tilted pattern just to give the ellipse some irregularity. The ellipse is timed to take place based on millis, i believe .45 degrees every 3 seconds or so. 
+
+AI disclaimer: at this point I had claude help me quite a bit by giving it very clear instructions for every micro-change I wanted. I had it explain back to me the code and make sure I knew how to manipulate the variables to shift the motion patterns personally. 
+
+# Setting up the buffer for the noise pattern
+
+:::images
+![Iteration 5](assets/canvas-transparent-buffer.png)
+:::
+
+I wanted a basic transparent buffer to see how the sun and the elliptical moon would look through the ocean. So I started with essentially a blank canvas. 
+
+I then asked claude to create the perlin noise pattern in the oceanbody, and requested that I be able to control the colors of both the ocean body and the noise spots with variables. 
+
+I think the colors here look really cool - kind of like a Lichktenstein... Very bauhaus. I think primaries and these kind of styling are great for learning and have their own beauty about them. They don't allow me to mess around with more organic subtle gradients and color effects, so I moved away from this version. But I have to say, I do love it.
+
+:::images
+![Iteration 6](assets/primary-perlin-ocean.png)
+:::
+
+
+# Glow experiments & color effects
+
+I also added a basic glow effect to the sun and moon. To mess around with color effects, I changed the canvas background color to a dark blue to see how the glow would play more dramatically.
+
+:::images
+![Iteration 7](assets/glow-experiments.png)
+:::
+:::images
+![Iteration 8](assets/glow-experiments2.png)
+:::
+:::images
+![Iteration 9](assets/glow-experiments3.png)
+:::
+
+I finally landed on a complex glow for the sun, and increased the span of the glow to expand almost the full width of the canvas. 
+
+
+My original composition study came from this chalk study. It's still not quite there. The tweaks on the colors and the gradient affects are still significant. And more importantly, I need to integrate the multiple noise scaling & pattern variations across multiple ocean regions like in my last assignment. 
+
+In other words - the quest for the perfect digital sunset continues.
+
+:::images
+![Original study](assets/Ocean-chalk-study.png)
+:::
+:::images
+![Iteration 10](assets/complex-glow-day.png)
+:::
+
+</script>
+
+<!-- ============================================================
+     Rendering script — you don't need to touch this
+     ============================================================ -->
+<script>
+  let md = document.getElementById("markdown").textContent;
+
+  const escapeAttr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+  // Turn YouTube / Vimeo page links into embeddable links
+  function toEmbedUrl(url) {
+    let m;
+    if ((m = url.match(/youtube\.com\/watch\?v=([\w-]+)/)) || (m = url.match(/youtu\.be\/([\w-]+)/))) {
+      // Keep the start time from links like ...&t=54s
+      const t = url.match(/[?&]t=(\d+)s?/);
+      return "https://www.youtube.com/embed/" + m[1] + (t ? "?start=" + t[1] : "");
+    }
+    if ((m = url.match(/vimeo\.com\/(\d+)/)) && !url.includes("player.vimeo.com"))
+      return "https://player.vimeo.com/video/" + m[1];
+    return url;
+  }
+
+  // :::images ... :::  and  :::embed ... :::  →  flexbox rows
+  md = md.replace(/^:::(images|embed)([^\n]*)\n([\s\S]*?)\n:::[ \t]*$/gm, (all, type, opts, body) => {
+    const lines = body.split("\n").map(l => l.trim()).filter(Boolean);
+    const extra = opts.trim();  // e.g. "square" or "tall"
+    let items = [];
+
+    if (type === "images") {
+      items = lines.map(line => {
+        const m = line.match(/^!\[([^\]]*)\]\(\s*(\S+?)(?:\s+"([^"]*)")?\s*\)$/);
+        if (!m) return "";
+        const [, alt, src, caption] = m;
+        return `<figure><a href="${escapeAttr(src)}"><img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy"></a>` +
+               (caption ? `<figcaption>${caption}</figcaption>` : "") + `</figure>`;
+      }).filter(Boolean);
+    } else {
+      items = lines.map(line => {
+        if (/^<(iframe|img)/i.test(line)) return `<div class="embed">${line}</div>`;
+        // YouTube refuses to play inside a page opened from disk (Error 153),
+        // so show a clickable thumbnail instead. Hosted pages get the real player.
+        const yt = toEmbedUrl(line).match(/youtube\.com\/embed\/([\w-]+)/);
+        if (yt && location.protocol === "file:") {
+          return `<div class="embed"><a class="yt-fallback" href="${escapeAttr(line)}" target="_blank" rel="noopener">` +
+                 `<img src="https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg" alt="YouTube video thumbnail">` +
+                 `<span>▶ Watch on YouTube</span></a></div>`;
+        }
+        return `<div class="embed"><iframe src="${escapeAttr(toEmbedUrl(line))}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" ` +
+               `allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe></div>`;
+      });
+    }
+
+    if (!items.length) return "";
+    const cls = ["media-row", type === "images" ? "images" : "embeds",
+                 items.length === 1 ? "single" : "multi", extra].filter(Boolean).join(" ");
+    // Blank lines around the HTML so markdown leaves it alone
+    return `\n<div class="${cls}">${items.join("")}</div>\n`;
+  });
+
+  // ==text==  →  highlighted
+  md = md.replace(/==([^=\n]+)==/g, "<mark>$1</mark>");
+
+  const content = document.getElementById("content");
+  content.innerHTML = marked.parse(md);
+
+  // Use the first heading as the browser tab title
+  const h1 = content.querySelector("h1");
+  if (h1) document.title = h1.textContent;
+
+  // Single images written in the text: wrap in a figure + caption
+  content.querySelectorAll("p").forEach(p => {
+    const imgs = p.querySelectorAll("img");
+    if (imgs.length !== 1) return;
+
+    const isMedia = n => n.tagName === "IMG" || n.tagName === "BR" ||
+                         (n.tagName === "A" && n.querySelector("img"));
+    const isBlank = n => n.nodeType === 3 && !n.textContent.trim();
+    const em = p.querySelector(":scope > em");
+    const nodes = [...p.childNodes];
+
+    const plainImage = nodes.every(n => isBlank(n) || isMedia(n));
+    const withCaption = em && nodes.every(n => isBlank(n) || isMedia(n) || n === em);
+    if (!plainImage && !withCaption) return;
+
+    const fig = document.createElement("figure");
+    fig.appendChild(imgs[0].closest("a") || imgs[0]);
+    if (withCaption && !plainImage) {
+      let html = em.innerHTML;
+      if (html.includes("{wide}")) {
+        fig.classList.add("wide");
+        html = html.replace("{wide}", "").trim();
+      }
+      if (html) {
+        const cap = document.createElement("figcaption");
+        cap.innerHTML = html;
+        fig.appendChild(cap);
+      }
+    }
+    imgs[0].loading = "lazy";
+    p.replaceWith(fig);
+  });
+</script>
+
+</body>
+</html>
