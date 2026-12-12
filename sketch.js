@@ -1,160 +1,180 @@
-let x; let y; let angle = 0; 
-let r= 300;
-let buffer; // off-screen graphics layer drawn on top of the animation
+let b;
+let boids = [];
+let num = 200;
 
-// ---------------------------------------------------------------
-// COLORS: edit these to recolor the whole composition.
-// Each color is [red, green, blue] or [red, green, blue, alpha],
-// with every number from 0 to 255. Alpha = opacity (255 = solid).
-// ---------------------------------------------------------------
-let skyColor   = [207, 255, 249]        // canvas background
-let sunColor   = [255, 247, 189]        // yellow ellipse
-let moonColor  = [252, 198, 144]           // red ellipse
-let starColor  = [255, 255, 255]       // white ellipse
-let oceanColor = [49, 181, 165, 104]  // buffer background (204 = ~20% transparent)
-let dotColor   = [99, 5, 0, 204]            // noise dots in the buffer
+let quadtree;
+let boundary;
+let capacity =3;
 
-// ---------------------------------------------------------------
-// GLOW GRADIENTS: each glow is a list of color "stops".
-//   at:    where the stop sits, from 0 (the shape's edge) to 1 (outer edge of the glow)
-//   color: [red, green, blue, alpha]. Alpha controls how strong the glow is there.
-// Add, remove, or reorder stops freely; keep the "at" values in increasing order.
-// The last stop should usually have alpha 0 so the glow fades out smoothly.
-// ---------------------------------------------------------------
-let sunGlowSize = 300   // how far the glow reaches beyond the sun's edge (px)
-let sunGlow = [
-  { at: 0.00, color: [255, 250, 210, 255] },  // white-hot right at the edge
-  { at: 0.08, color: [255, 230, 120, 200] },  // bright yellow
-  { at: 0.25, color: [255, 160,  60, 120] },  // orange
-  { at: 0.50, color: [230,  80,  90,  60] },  // rosy red
-  { at: 0.75, color: [120,  40, 140,  25] },  // faint violet
-  { at: 1.00, color: [  0,  19,  43,   0] },  // fades into the sky
-]
+// declare this in ONE file only (here), boid.js uses it too
+let perceptionRadius = 30;
 
-let moonGlowSize = 60   // how far the glow reaches beyond the moon's edge (px)
-let moonGlow = [
-  { at: 0.00, color: [255, 240, 190, 220] },  // pale cream at the edge
-  { at: 0.30, color: [235, 200, 120, 110] },  // warm gold
-  { at: 0.65, color: [180, 120, 200,  40] },  // soft lavender
-  { at: 1.00, color: [  0,  19,  43,   0] },  // fades into the sky
-]
+// how close the cursor dot has to be before boids run away
+let repelRadius = 60;
 
-// draws a circular gradient glow centered on (cx, cy).
-// shapeDiameter = size of the shape the glow surrounds.
-function drawGlow(cx, cy, shapeDiameter, glowSize, stops) {
-  let innerR = shapeDiameter / 2
-  let outerR = innerR + glowSize
-  let ctx = drawingContext
-  let gradient = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR)
-  for (let s of stops) {
-    let c = s.color
-    let alpha = (c[3] === undefined ? 255 : c[3]) / 255
-    gradient.addColorStop(s.at, `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})`)
+// diameter of the cursor dot
+let dotSize = 8;
+
+// thickness of the tank wall around the edge of the canvas (boid.js uses it too)
+let borderSize = 6;
+
+// boid counter: remembers the last count and when it last went down
+let lastCount = 0;
+let lastDropTime = -10000; // start long ago so the counter begins black
+let flashTime = 500;       // how long (ms) the counter stays red after a drop
+
+function setup(){
+  let canvas = createCanvas(680, 800);
+
+  // inside the blog iframe, p5 stops getting mouse updates once the cursor
+  // leaves, so track entering/leaving directly or the dot gets stuck at the edge
+  canvas.elt.addEventListener("mousemove", () => mouseInside = true);
+  canvas.elt.addEventListener("mouseleave", () => mouseInside = false);
+
+  boundary = new Rect(width/2, height/2, width/2, height/2);
+  quadtree = new QuadTree(boundary, capacity);
+
+  for (let i=0; i<num; i++){
+    boids.push(new Boid(random(width), random(height)))
   }
-  ctx.save()
-  ctx.fillStyle = gradient
-  ctx.beginPath()
-  ctx.arc(cx, cy, outerR, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
+
+  b = new Boid(random(width), random(height));
+
+  lastCount = boids.length;
 }
 
-function setup() {
-  createCanvas(600, 640);
-  angleMode(DEGREES);
+function draw(){
+  drawBackground();
 
-  // buffer: full canvas width, half the canvas height
-  buffer = createGraphics(width, height / 2);
-}
+  // 0. remove boids that were caught more than 1 second ago
+  boids = boids.filter(boid => !boid.isGone());
 
-function draw() {
-  background(skyColor);
-  noStroke()   // no outlines on any shape
-  angle = map(mouseY, 0, width, 0, -360)
-  x = r*cos(angle)
-  y = r*sin(angle)
-  translate(width/2, height/2)
+  quadtree.clearQuadtree();
 
-  // red ellipse: orbits the yellow ellipse on a timer (independent of the mouse)
-  // The orbit path is an ellipse (120 on its short axis, 240 on its long axis)
-  // tilted 45° so the long axis runs diagonally: upper right <-> lower left.
-  // It speeds up when close to the yellow ellipse and slows down at the far
-  // ends of the orbit, like a comet.
+  // 1. put every boid that's still swimming into the quadtree
+  //    (caught boids are left out so the others don't flock to them)
+  for (let i=0; i<boids.length; i++){
+    if (boids[i].isCaught()) continue;
+    let p = new Point(boids[i].position.x, boids[i].position.y, boids[i]);
+    quadtree.insert(p);
+  }
 
-  // shared clock: milliseconds since the sketch started
-  let t = millis()
-
-  // steady clock: degrees per millisecond -> ~45°/sec on average
-  let baseAngle = t * 0.045
-
-  // speed variation: bends the steady clock so it rushes through the short
-  // axis and lingers at the long-axis ends. Bigger = more dramatic.
-  // (keep below ~28, or the orbit will briefly run backwards)
-  let speedVariation = 20
-  let orbitAngle = baseAngle + speedVariation * sin(2 * baseAngle)
-
-  // orbit radius along the short axis
-  let orbitRX = 120
-
-  // orbit radius along the long axis
-  let orbitRY = 240
-
-  // point on an upright (untilted) ellipse
-  let ex = orbitRX * cos(orbitAngle)
-  let ey = orbitRY * sin(orbitAngle)
-
-  // tilt the ellipse diagonally
-  let tilt = 45
-  let redX = 0 + ex * cos(tilt) - ey * sin(tilt)   // centered on yellow's x (0)
-  let redY = y + ex * sin(tilt) + ey * cos(tilt)   // centered on yellow's y
-
-  drawGlow(redX, redY, 80, moonGlowSize, moonGlow)   // glow first, so it sits behind
-  fill(moonColor)
-  ellipse(redX, redY, 80, 80)
-
-  // white ellipse: same path as before (sliding back and forth along the
-  // horizontal line, between -r and r), but driven by its own timer
-  // instead of the mouse. Different speed than red so they stay out of sync.
-  let whiteAngle = t * 0.01          // degrees per millisecond -> ~10°/sec
-  let whiteX = r * cos(whiteAngle)
-  fill(starColor)
-  ellipse(whiteX, 0, 20, 20)
-
-  // yellow ellipse
-  drawGlow(0, 0.8 * y, 180, sunGlowSize, sunGlow)   // glow first, so it sits behind
-  fill(sunColor)
-  ellipse(0, 0.8 * y, 180, 180)
-
-  // buffer layer: drawn last so it sits on top of everything above.
-  // Draw into it with buffer.fill(), buffer.ellipse(), etc. -- its own
-  // coordinates start at (0, 0) in the buffer's top-left corner.
-  buffer.clear()
-  buffer.background(oceanColor)
-
-  // noise pattern: a grid of dots whose size comes from Perlin noise.
-  // Smaller dots + a few layers of noise detail = soft, wispy, cloud-like puffs.
-  let spacing = 5          // distance between dots in pixels (smaller = finer, but slower to draw)
-  let noiseScale = 0.02    // smaller = bigger blobs, larger = smaller, busier puffs
-  let noiseSpeed = 0.0008  // how fast the puffs change shape over time
-  let driftSpeed = 0.03    // how fast the puffs slide sideways (pixels per ms)
-  noiseDetail(5, 0.5)      // 5 layers of noise, each half as strong -> wispy edges
-  buffer.noStroke()
-  buffer.fill(dotColor)
-  for (let bx = 0; bx < buffer.width; bx += spacing) {
-    for (let by = 0; by < buffer.height; by += spacing) {
-      let n = noise((bx + t * driftSpeed) * noiseScale, by * noiseScale, t * noiseSpeed)
-      let dotSize = map(n, 0.35, 0.65, 0, spacing, true)
-      buffer.ellipse(bx + spacing / 2, by + spacing / 2, dotSize, dotSize)
+  // 2. then each boid asks the quadtree for its neighbors
+  for (let i=0; i<boids.length; i++){
+    // caught boids freeze in place and stay red until they disappear
+    if (boids[i].isCaught()) {
+      boids[i].display();
+      continue;
     }
+
+    let range = new Circle(boids[i].position.x, boids[i].position.y, perceptionRadius);
+    let found = quadtree.query(range, []);
+
+    // query gives back Points; the Boid is stored in each Point's userData
+    let neighbors = found.map(p => p.userData);
+
+    boids[i].flock(neighbors);
+
+    // flee has to happen before update(), because update() resets acceleration
+    if (mouseOnCanvas()) {
+      boids[i].flee(createVector(mouseX, mouseY), repelRadius);
+    }
+
+    boids[i].update();
+
+    // did it bump into the cursor dot after moving?
+    if (mouseOnCanvas()) {
+      boids[i].checkCaught(mouseX, mouseY, dotSize);
+    }
+
+    boids[i].display();
+  }
+  quadtree.display();
+
+  // the cursor dot
+  if (mouseOnCanvas()) {
+    drawCursorGlow();
+    noStroke();
+    fill("#FFEF9D");
+    ellipse(mouseX, mouseY, dotSize, dotSize);
   }
 
-  // undo the translate() so the buffer lines up with the canvas edges,
-  // then place it on the lower half of the canvas
-  push()
-  resetMatrix()
-  image(buffer, 0, height / 2)
-  pop()
+  // the tank wall, drawn last so it sits on top of everything
+  drawBorder();
+  drawBoidCount();
+}
 
+// shows how many boids are left in the upper right corner,
+// flashing red for a moment whenever the number goes down
+function drawBoidCount() {
+  let count = boids.length;
 
+  if (count < lastCount) {
+    lastDropTime = millis();
+  }
+  lastCount = count;
 
+  if (millis() - lastDropTime < flashTime) {
+    fill(255, 0, 0);
+  } else {
+    fill("#5E8EFF");
+  }
+
+  noStroke();
+  textSize(16);
+  textAlign(RIGHT, TOP);
+  text("Fish: " + count, width - borderSize - 8, borderSize + 8);
+}
+
+// water gradient (#0F2033 at the top fading to #060609 at the bottom),
+// plus an 80px floor that sits along the bottom of the tank
+function drawBackground() {
+  let gradient = drawingContext.createLinearGradient(0, 0, 0, height);
+  gradient.addColorStop(0, "#0F2033");
+  gradient.addColorStop(1, "#060609");
+  drawingContext.fillStyle = gradient;
+  drawingContext.fillRect(0, 0, width, height);
+
+  // tank floor: spans the inside width of the tank, 80px tall
+  let floorHeight = 80;
+  noStroke();
+  fill("#211F23");
+  rectMode(CORNER);
+  rect(borderSize, height - borderSize - floorHeight, width - borderSize * 2, floorHeight);
+}
+
+// soft glow behind the cursor dot: bright yellow at the dot fading out to black.
+// the black end is fully transparent so the glow blends into the water
+// instead of drawing a dark ring
+let glowSpan = 16; // how far (px) the glow reaches past the edge of the dot
+
+function drawCursorGlow() {
+  let inner = dotSize / 2;
+  let outer = inner + glowSpan;
+  let glow = drawingContext.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, outer);
+  glow.addColorStop(0, "rgba(255, 239, 157, 1)");           // #FFEF9D, full strength
+  glow.addColorStop(inner / outer, "rgba(255, 239, 157, 1)"); // stays full out to the dot's edge
+  glow.addColorStop(1, "rgba(0, 0, 0, 0)");                 // black, faded out
+  drawingContext.fillStyle = glow;
+  drawingContext.beginPath();
+  drawingContext.arc(mouseX, mouseY, outer, 0, TWO_PI);
+  drawingContext.fill();
+}
+
+// draws the wall around the inside edge of the canvas
+function drawBorder() {
+  noFill();
+  stroke(30, 60, 70);
+  strokeWeight(borderSize);
+  // the stroke is centered on the line, so move it in by half its thickness
+  rectMode(CORNER);
+  rect(borderSize/2, borderSize/2, width - borderSize, height - borderSize);
+  strokeWeight(1); // reset so the quadtree lines stay thin
+}
+
+// true only when the cursor is inside the canvas
+let mouseInside = false;
+
+function mouseOnCanvas() {
+  return mouseInside && mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height;
 }

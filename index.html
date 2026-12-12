@@ -252,6 +252,11 @@
     .media-row.tall .embed   { aspect-ratio: 3 / 4; }
     .media-row.wide .embed   { aspect-ratio: 16 / 9; }  /* :::embed wide — for videos */
 
+    /* :::embed sketch — for the p5 boid tank (canvas is 600 x 400, so 3:2).
+       Never wider than the canvas, centered, and it shrinks on small screens. */
+    .media-row.sketch { justify-content: center; }
+    .media-row.sketch .embed { aspect-ratio: 3 / 2; max-width: 600px; }
+
     /* YouTube fallback when the page is opened straight from disk (file://) */
     .embed .yt-fallback { position: absolute; inset: 0; display: block; }
     .embed .yt-fallback img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
@@ -307,104 +312,104 @@
      ============================================================ -->
 <script type="text/markdown" id="markdown">
 
-# Wave composition with Perlin Noise p5.js
+# Representing Natural Forces
 
-*Posted December 1, 2026*
+*Posted December 11, 2026*
 
-:::embed
-<iframe src="sketch.html" height="120vh"></iframe>
+:::embed sketch
+<iframe src="sketch.html" title="Deep Sea Fish Tank" scrolling="no"></iframe>
 :::
 
 ## Introduction
 
-I have a confession. I'm still stuck on my ocean composition. Not sure if I'll ever get over it tbh... So here we are on part 2. For our creative prototyping assignment, we're supposed to create a composition using p5.js that has the following qualities: 
-
-- use trigonometric function to describe repeated motion
-- use time function to calculate the interval
-- de-synchronize the to movements from each other to create complex motion rhythm
-
-Try to use randomness and/or Perlin noise to create organic shapes.
-
-For this composition, I wanted to make 3 motion elements: a sun, a moon, and a noise pattern in the ocean body. The idea is to have the ocean body on the lower half of the canvas transparent, so that the colors of the sun and the moon shine through. Then the sun will move up and down vertically, while the moon rotates around the sun in a circular motion and tracks the vertical position of the sun. The ocean body will be a noise pattern that is generated using the Perlin noise function in p5.js.
-
-To get started I watched a great codding tutorial just to refresh on my trig. 
+For this assignment, I want to see if I can build a flock simulation and ultimately style it like a fish tank. I'll be following along with two youtube tuturoials to do so and try to avoid using AI until the styling portion. The reason I''m doing this is to get the fundamentals down and understand first, what a quadtree datastructure it, and second, how to run a flocking simulation.
 
 :::embed wide
-https://www.youtube.com/watch?v=KUXShW3C9rs
+https://www.youtube.com/watch?v=7pxyIC_ZEwA
 :::
 
 
+##Intro to Quadtrees and setting up a particle system
 
-From that tutorial I got to this composition, with a sun moving vertically, and a small ellipse for the moon moving in a circular pattern. 
-
-##Iteration 1
+A quadtree is kind of like a special map that helps you look for data in a subdivided space. Essentially by calling recursion functions, you can subdivide squares onto themselves to make smaller and smaller squares, and you can set the parameters and rules by which the subdivisions take place. It helps to look for and run scripts on subdivisions of objects in the space efficiently without crashing your code. 
 
 :::images
-![Iteration 1](assets/harmonic-ellipses-browser.png)
+![Quadtree Iteration 1](assets/4quad-subdivide.png) 
 :::
-
-Both motion patterns were tracking the mouseY position. I didn't want to change that, but I did want to change the rotation of the moon to take place based on the time function. 
-
-## Iteration 2/3/4
+At around 21 minutes into the tutorial, I was able to create a quadtree with 4 quadtrands and 2 points displaying randomly across the canvas. To do so I created a recursive function to set up the internal quadtrant boundaries and set the point capacity to 2. 
 
 :::images
-
-![Iteration 3](assets/harmonic-ellipses-browser2.png)
+![Flock behavior play](assets/flock-behavior.png) 
 :::
+
+If you mess around with the capa city and the num variable in the sketch.js file, you can manipulate the composition. Adding a higer capacity to num ratio will make the quadtree subdivide to accomodate the low capacity per quadrant - in otherwords, more points means more boundaries are needed to accomodate the points. 
+
+If you decrease the num to quadtree ratio, like capacity 10 to num 10, then you get one quadrant with 10 points. 
 
 :::images
-![Iteration 3](assets/harmonic-ellipses-browser3.png)
-![Iteration 4](assets/harmonic-ellipses-browser4.png)
+![Quadtree Iteration 2](assets/t1-final-composition.png) 
+:::
+The tutorial concludes with applying a collision detector which turns the points magenta when they collide with other points in the system. The quadtree keeps the code from crashing with 1500 points randomly updating and colliding. 
+
+## Intro to Boids & Flocking Simulation
+
+Again I followed the second part of Patt Vira's tutorial which covers generating a flocking simulation. A boid is a word made up by a guy named Craig Reynolds who coined the term as a blend between a bird-oid object or birdlike object, in which the system works based on 3 steering principles: cohesion, alignment, and separation. In the tutorial we encode those three steering forces to manipulate the flock behaviors.
+
+:::embed wide
+https://www.youtube.com/watch?v=AMugNCfP1NA
 :::
 
-I messed around quite a bit with the rotation of the ellipse (the moon) around the sun. I wanted it to ultimately rotate going behind the sun position, and in a vertical but slightly tilted pattern just to give the ellipse some irregularity. The ellipse is timed to take place based on millis, i believe .45 degrees every 3 seconds or so. 
+In the video, she lays out that for our vectors that will be applied throughout the tutorial, in which we encode force = mass * acceleration, we will be setting force to 1, so that force = acceleration (to keep things simple). 
+(This may be something I play with in a user interface for a different assignment.) 
 
-AI disclaimer: at this point I had claude help me quite a bit by giving it very clear instructions for every micro-change I wanted. I had it explain back to me the code and make sure I knew how to manipulate the variables to shift the motion patterns personally. 
+We need to think through setting up the desired velocity. In the autonomous system, each agent has its own velocity. But when we encode the desired velocity, it is refering to the average velocity of all of the agents, so that ultimately the system of agents seems to be moving with its neighbor.
 
-# Setting up the buffer for the noise pattern
+Cohesion is the steering behavior refering to agents positions, which forces them to move together, but not running into eachother. That final behavior is governed by separation.
+
+By minte 11 of the tutorial, you've created a boid and set the acceleration, position, and velocity. You can see what happens when you start manipluating the x and why values of the acceleration vectors. For example adding 0.1= x, and y =0 makes the boid drift and accelerate to the right.
+
 
 :::images
-![Iteration 5](assets/canvas-transparent-buffer.png)
+![Quadtree Iteration 2](assets/quadtree-capacity-play4.png) 
+![Quadtree Iteration 3](assets/quadtree-capacity-play3.png) 
+![Quadtree Iteration 4](assets/quadtree-capacity-play2.png)
+![Quadtree Iteration 5](assets/quadtree-capacity-play1.png)  
 :::
 
-I wanted a basic transparent buffer to see how the sun and the elliptical moon would look through the ocean. So I started with essentially a blank canvas. 
+At the end of the video, you've gotten yourself a really pretty little flock simulation with a 1000 2px boids flocking across a boid grid. again the boid grid serves the crucial function of allowing large numbers of boids to interact in the system without crashing the code. 
 
-I then asked claude to create the perlin noise pattern in the oceanbody, and requested that I be able to control the colors of both the ocean body and the noise spots with variables. 
+## Turning my simulation into an acquarium tank. 
 
-I think the colors here look really cool - kind of like a Lichktenstein... Very bauhaus. I think primaries and these kind of styling are great for learning and have their own beauty about them. They don't allow me to mess around with more organic subtle gradients and color effects, so I moved away from this version. But I have to say, I do love it.
+I started by messing around with the colors of the simulation. I also slowed down the maxSpeed to .8 and the maxForce to .2 to make the simulation feel more like it's in water. 
+
+I then started to experiment with AI, prompting to see if we could get some repulsion with a mouse cursor. The idea here is to have a shark in the fishtank that the user can steer, and as the user moves this shark around, the fish will be repelled but still flock. The first iteration looked good, but I wanted to make a couple more changes. 
+
+First, I wanted to make the shark eat any dot it comes into contact with by turning the boid red on collision with the shark and make it disapear. I wanted to add a boid count at the bottom of the tank so that you could see how many boids are in the system as you go around eating boids. 
 
 :::images
-![Iteration 6](assets/primary-perlin-ocean.png)
+![Quadtree Iteration 2](assets/shark-1.png) 
+![Quadtree Iteration 3](assets/shark-2.png) 
+![Quadtree Iteration 4](assets/shark-3.png) 
 :::
 
+I then prompted to get the acceleration of the boids to increase as the cursor shark comes closer so that they swim away faster as they are repelled, and then return back to their normal acceleration patterns. The effect was awesome, and I turned it into a little game where you can try to eat all the boids in the tank by referring to the boid count in the upper right corner. 
 
-# Glow experiments & color effects
+From Claude on the changes:
+----------------------
+- All the changes are in boid.js. Each boid has a new this.panic value from 0 (calm) to 1 (terrified). 
+- Getting scared, in flee(): when the cursor is within repelRadius, the boid works out how close it is. That's 0 at the edge of the range and 1 right at the cursor. Panic rises to that number.
+Faster top speed, in currentMaxSpeed(): the speed limit goes from normal (maxSpeed) at panic 0 up to 5× normal at panic 1. Both flee() and update() use it, so the boid both wants to go faster and is allowed to.
+- Harder push: the flee force ranges from 3× maxForce at the edge of the range to 10× right next to the cursor, so close boids pick up speed more quickly.
+- Calming down, in update(): every frame panic is multiplied by 0.97, so it fades toward 0. As it fades, the speed limit shrinks and the boid slows back down. Its normal flocking forces also pull it back toward normal speed.
 
-I also added a basic glow effect to the sun and moon. To mess around with color effects, I changed the canvas background color to a dark blue to see how the glow would play more dramatically.
+Settings you can change in the Boid constructor:
+- panicSpeed = 5: how much faster a fully panicked boid can go. Try 3 for a gentler burst or 8 for a wild one.
+- panicFade = 0.97: how quickly they calm down. At 0.99 they stay fast for several seconds; at 0.9 they're back to normal almost right away.
+------------------------
 
-:::images
-![Iteration 7](assets/glow-experiments.png)
-:::
-:::images
-![Iteration 8](assets/glow-experiments2.png)
-:::
-:::images
-![Iteration 9](assets/glow-experiments3.png)
-:::
-
-I finally landed on a complex glow for the sun, and increased the span of the glow to expand almost the full width of the canvas. 
+I love the way this project came out. Hoping I can build on it for the object-oriented assignment and add more creatures with more interactions. 
 
 
-My original composition study came from this chalk study. It's still not quite there. The tweaks on the colors and the gradient affects are still significant. And more importantly, I need to integrate the multiple noise scaling & pattern variations across multiple ocean regions like in my last assignment. 
-
-In other words - the quest for the perfect digital sunset continues.
-
-:::images
-![Original study](assets/Ocean-chalk-study.png)
-:::
-:::images
-![Iteration 10](assets/complex-glow-day.png)
-:::
 
 </script>
 
