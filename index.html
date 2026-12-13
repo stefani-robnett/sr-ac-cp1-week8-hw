@@ -313,7 +313,7 @@
      ============================================================ -->
 <script type="text/markdown" id="markdown">
 
-# Representing Natural Forces
+# Interactive Fish Tank with UI
 
 *Posted December 11, 2026*
 
@@ -406,12 +406,45 @@ Getting caught: a fish that touches the cursor dot turns red, freezes, and disap
 ## Lantern fish
 The mighty lantern fish is your cursor. It glows and attracts only the hungry fish. Otherwise it repells the fish and causes them to panick. You can act like the lantern fish and chase fish, hunt and kill them. The lantern fish does not feed only anything other than fish.
 
-## Final edits
+## Mantis Shrimp
+I decided to add a new class of mantis shrimps to complete my simulation. The mantis shrimps can eat worms and eat fish, but they can also be eaten by fish. They hide in seaweed where they can't be seen by the fish. If a hungry fish decides to attack while the mantis shrimp is hunting worms, the mantis shrimp can fight the fish and possibly eat it. Mantis shrimp range randomly by their level of aggression. 
+
+:::images 
+![New mantis shrimp](assets/mantis-shrimp.png) 
+::: 
+
+## Core behavioral final edits
 TBH I was pretty proud of my tank. My only note was that the attraction of fish to the lantern wasn't really apparent. I asked claude at this point to make some fish "stupid." That way when a fish is stupid and within proximity of the lantern fish, it would get eaten. 
 
 I really like how this tweak turned out because it makes hunting the fish a lot of fun. Sometimes you get a school of fish forming as you drift around with your lantern, and then when you go to chase them you find some are stupid, and some were just following their stupid friends. The non-stupid ones try to swim away when you chase them. 
 
-I didn't get a chance to add mantis shrimp - but i just may over the holidays. I've become very invested in my acquatic simulations lately. 
+I also asked for worm speed to change depending on the number of fish and the amount of marine snow: if there was more marine snow and less fish, worms would become slower and thus easier to hunt. If there were more fish and less food, there would be faster worms, but fewer because they would be reproducing less frequently. These game dynamic changes make an interesting effect on the simulation, as 2 things can paradoxically affect the worm speed, which affects their availability to the rest of the food chain. 
+
+I also made it so that if a fish ate 3 worms, another fish would be added to the simulation. Same thing with the mantis shrimp, except it would multiple after eating just 2 worms. 
+
+## Adding simulation user-controls
+Since we already had a ticker panel labeling all the creatures in our simulation, I decided to make a dropdown menu for each one where the user could increase or decrease certain behavioral atributes of each creature.
+
+## Tank controls
+
+The counters in the top right corner of the tank are also a control panel. Click any creature's name to open a dropdown with sliders that change how that creature behaves. Every slider starts at the tank's normal setting, so nothing changes until you move one.
+
+| Dropdown | Slider | Range (default) | What it does |
+|---|---|---|---|
+| **Marine Snow** | Snowfall | 0–10 specks per second (2) | How much snow falls from the top. More snow also feeds more worms: the floor supports 10 worms for every speck per second. |
+| **Worms** | Speed | 0–3× (1×) | How fast the worms crawl and climb. |
+| **Mantis Shrimp** | Aggression | 0–100% (50%) | How often the shrimp get hungry, how far away they can smell prey, and how fast they swim. More aggressive shrimp leave the seaweed more often, so you'll see more hunting, more fights and more baby shrimp. |
+| **Fish** | Stupid fish | 0–150 (15) | How many fish fall for the lantern fish every time, hungry or not. |
+| | Schooling | 0–3× (1×) | How tightly the fish school together. At 0 they only keep from bumping into each other. |
+| | Speed | 0.25–3× (1×) | How fast the fish swim. |
+| **Lantern Fish** | Glow | 0.25–4× (1×) | The size of the lantern fish's glow. A bigger glow lures fish from farther away. |
+
+## Final aesthetic edits
+I was inspired by claude's styling edits with the rainbow mantis shrimp. Their glow and slight transparency affect was awesome, and it made me want to shift the aesthetic of the tank to something a bit more cyber punk. I couldn't help myself. This was my inspiration photo. 
+
+:::images 
+![Final tank aesthetic inspiration](assets/cyber-punk-siren.png) 
+::: 
 
 </script>
 

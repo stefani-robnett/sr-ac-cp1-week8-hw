@@ -24,8 +24,17 @@ class Fish {
         this.hungerChance = 0.0005;   // chance per frame that a calm fish gets hungry
         this.smellRadius = 150;       // how far away a hungry fish can find a worm
 
-        // stupid fish fall for the lantern fish every time (see stupidFraction in sketch.js)
-        this.isStupid = random() < stupidFraction;
+        // stupid fish fall for the lantern fish every time (set each frame from
+        // stupidCount in sketch.js)
+        this.isStupid = false;
+
+        // the mantis shrimp this fish is fighting right now, if any
+        this.fightingWith = null;
+
+        // every wormsToBreed worms a fish eats, it adds a new fish to the tank
+        // (sketch.js checks readyToBreed() after the fish have moved)
+        this.wormsEaten = 0;
+        this.wormsToBreed = 3;
     }
 
     // randomly switch isEating on, and back off once the fish has hunted too long
@@ -38,8 +47,8 @@ class Fish {
         }
     }
 
-    // foodPoints: quadtree Points (within smellRadius) whose userData is food,
-    // either a Worm or a Sediment speck. Swims to the nearest one and eats it
+    // foodPoints: quadtree Points (within smellRadius) whose userData is food:
+    // a Worm, a Sediment speck, or a MantisShrimp that isn't hiding. Swims to the nearest one and eats it
     // when it gets there. With no food in range, the fish dives toward the floor.
     hunt(foodPoints){
         if (foodPoints.length === 0){
@@ -59,10 +68,16 @@ class Fish {
             }
         }
 
-        // close enough to bite: the food is eaten and the fish is full
+        // close enough to bite: the food is eaten and the fish is full.
+        // a mantis shrimp fights back instead (the winner eats the loser)
         if (nearestDist < this.size / 2 + 3){
-            nearest.userData.eaten = true;
-            this.isEating = false;
+            if (nearest.userData instanceof MantisShrimp){
+                nearest.userData.fight(this);
+            } else {
+                if (nearest.userData instanceof Worm) this.wormsEaten++;
+                nearest.userData.getEaten();
+                this.isEating = false;
+            }
             return;
         }
 
@@ -94,7 +109,29 @@ class Fish {
         }
     }
 
-    // caught more than 1 second ago, so it should disappear
+    // has eaten enough worms to add a new fish
+    readyToBreed(){
+        return this.wormsEaten >= this.wormsToBreed && !this.isBusy();
+    }
+
+    // a new fish right next to this one; starts counting worms again
+    breed(){
+        this.wormsEaten -= this.wormsToBreed;
+        return new Fish(this.position.x + random(-8, 8), this.position.y + random(-8, 8));
+    }
+
+    // lost a fight to a mantis shrimp: turns red and freezes, just like being
+    // caught by the lantern fish, then disappears
+    die(){
+        if (!this.isCaught()) this.caughtAt = millis();
+    }
+
+    // busy = fighting, caught or dying: it can't move, hunt, or be found
+    isBusy(){
+        return this.fightingWith !== null || this.isCaught();
+    }
+
+    // caught (by the cursor or a mantis shrimp) more than 1 second ago, so it should disappear
     isGone(){
         return this.isCaught() && millis() - this.caughtAt > 1000;
     }
@@ -196,6 +233,10 @@ class Fish {
         let cohesion = this.cohesion(fishes);
         let separation = this.separation(fishes);
 
+        // the schooling slider: more = tighter, more lined-up schools
+        alignment.mult(schooling);
+        cohesion.mult(schooling);
+
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(separation);
@@ -252,11 +293,15 @@ class Fish {
     display(){
         noStroke();
         if (this.isCaught()){
-            fill(255, 0, 0); // red once the cursor dot touches it
+            fill(255, 0, 0); // red once the cursor dot touches it (or a shrimp wins)
+        } else if (this.fightingWith !== null){
+            // blinking red while fighting a mantis shrimp
+            if (floor(millis() / 100) % 2 === 0) fill(255, 0, 0);
+            else fill("#0B0AA3");
         } else if (this.isEating){
-            fill(170, 215, 255); // lighter blue while hunting for a worm
+            fill("#5352E0"); // lighter blue while hunting for a worm
         } else {
-            fill(97, 162, 255);
+            fill("#0B0AA3");
         }
         // draw a simple fish facing the direction it's swimming:
         // an oval body with a triangle tail behind it

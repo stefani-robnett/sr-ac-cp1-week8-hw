@@ -184,11 +184,28 @@ class QuadTree {
     return found;
 
   }
+  // draws the quadtree as thin 1px lines.
+  // each divided quadrant only draws the + that splits it into four, so every
+  // line is drawn exactly once (drawing each quadrant's whole rectangle would
+  // draw shared edges two or three times on top of each other, which makes them
+  // look thicker). The outer edge is covered by the tank wall, so it's skipped.
   display() {
-    noFill();
-    stroke("#232B45");
-    rectMode(CENTER);
-    rect(this.boundary.x, this.boundary.y, this.boundary.w *2, this.boundary.h *2);
+    if (!this.divided) return;
+
+    stroke("#000057");
+    strokeWeight(1);
+
+    // a 1px line on a whole-number coordinate is smeared across two pixels,
+    // so put it in the middle of a pixel (x.5) to keep it a crisp single pixel
+    let x = floor(this.boundary.x) + 0.5;
+    let y = floor(this.boundary.y) + 0.5;
+    let left = this.boundary.x - this.boundary.w;
+    let right = this.boundary.x + this.boundary.w;
+    let top = this.boundary.y - this.boundary.h;
+    let bottom = this.boundary.y + this.boundary.h;
+
+    line(x, top, x, bottom);   // vertical split
+    line(left, y, right, y);   // horizontal split
 
     // for (let i=0; i<this.points.length; i++){
     //     noStroke();
@@ -196,12 +213,10 @@ class QuadTree {
     //     ellipse(this.points[i].x, this.points[i].y, 10, 10);
     // }
 
-    if (this.divided){
-        this.northeast.display();
-        this.northwest.display();
-        this.southeast.display();
-        this.southwest.display();
-    }
+    this.northeast.display();
+    this.northwest.display();
+    this.southeast.display();
+    this.southwest.display();
   }
 
 

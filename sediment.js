@@ -86,6 +86,11 @@ class Sediment {
     }
   }
 
+  // eaten by a fish or a worm: it disappears right away
+  getEaten() {
+    this.eaten = true;
+  }
+
   // landed long enough ago that it has completely faded out
   isGone() {
     return this.eaten || (this.landed && millis() - this.landedAt > this.lifeOnFloor);
@@ -103,9 +108,13 @@ class Sediment {
       alpha = map(timeLeft, 0, this.fadeTime, 0, 255, true);
     }
 
-    noStroke();
-    let c = color("#AB74C7");
+    // the color shifts as it sinks: #00FFFE at the top of the tank,
+    // #5F5FFE by the time it reaches the floor (and on the floor)
+    let depth = map(this.position.y, borderSize, Sediment.floorTop(), 0, 1, true);
+    let c = lerpColor(Sediment.topColor, Sediment.bottomColor, depth);
     c.setAlpha(alpha);
+
+    noStroke();
     fill(c);
     circle(this.position.x, this.position.y, this.size);
   }
@@ -116,3 +125,11 @@ Sediment.columnWidth = 4;  // px wide per pile column
 Sediment.speckRadius = 2;  // half of the 4px speck size
 Sediment.layerStep = 2.5;  // how much each landed speck raises its column (less than 4 so specks overlap a bit)
 Sediment.pile = [];
+Sediment.topColor = null;    // set in setupColors(), since color() needs p5 to be running
+Sediment.bottomColor = null;
+
+// make the two snow colors once, instead of every speck every frame
+Sediment.setupColors = function () {
+  Sediment.topColor = color("#00FFFE");
+  Sediment.bottomColor = color("#5F5FFE");
+};

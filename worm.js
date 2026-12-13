@@ -24,6 +24,8 @@ class Worm {
     this.homeY = y;              // the depth it drifts back to when it isn't hungry
 
     this.eaten = false;
+    this.eatenAt = 0;        // time (ms) it was bitten; it stays red for dieTime before disappearing
+    this.dieTime = 500;
     this.segments = [];      // the current {x, y, thickness} of every segment, head first
     this.computeSegments();
   }
@@ -40,8 +42,24 @@ class Worm {
     this.dir *= -1;
   }
 
+  // bitten by a fish or a mantis shrimp: it turns red and stops moving
+  getEaten() {
+    if (this.eaten) return;
+    this.eaten = true;
+    this.eatenAt = millis();
+  }
+
+  // eaten and red long enough: remove it
+  isGone() {
+    return this.eaten && millis() - this.eatenAt > this.dieTime;
+  }
+
   update() {
-    this.position.x += this.dir * this.crawlSpeed;
+    if (this.eaten) return; // frozen while it turns red
+
+    // wormSpeed is the speed slider; wormPace slows worms down when there's
+    // lots of snow and not many fish (see updateEcosystem() in sketch.js)
+    this.position.x += this.dir * this.crawlSpeed * wormSpeed * wormPace;
 
     // turn around at the tank walls
     let left = borderSize + 4;
@@ -74,7 +92,8 @@ class Worm {
   // move up or down toward a target y, at most climbSpeed per frame
   climbToward(targetY) {
     let r = this.yRange();
-    let step = constrain(targetY - this.position.y, -this.climbSpeed, this.climbSpeed);
+    let climb = this.climbSpeed * wormSpeed * wormPace;
+    let step = constrain(targetY - this.position.y, -climb, climb);
     this.position.y = constrain(this.position.y + step, r.top, r.bottom);
   }
 
@@ -139,6 +158,7 @@ class Worm {
 
   // put every segment into the quadtree so fish can find any part of the worm
   insertInto(tree) {
+    if (this.eaten) return; // already bitten: nobody else can eat it
     for (let s of this.segments) {
       tree.insert(new Point(s.x, s.y, this));
     }
@@ -146,10 +166,12 @@ class Worm {
 
   display() {
     noStroke();
-    if (this.isEating) {
-      fill(255, 185, 195); // lighter pink while looking for food
+    if (this.eaten) {
+      fill(255, 0, 0); // red once it's been bitten
+    } else if (this.isEating) {
+      fill("#EDBDF5"); // lighter purple while looking for food
     } else {
-      fill(235, 130, 140);
+      fill("#D77CE7");
     }
     for (let s of this.segments) {
       circle(s.x, s.y, s.thickness);

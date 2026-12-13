@@ -9,3 +9,57 @@ canvas {
   max-width: 100%;
   height: auto !important;
 }
+
+/* ---- control panel (controls.js) in the top-right corner of the tank ---- */
+body {
+  position: relative; /* so the panel sits on top of the canvas */
+}
+#tank-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 210px;
+  font-family: sans-serif;
+  font-size: 14px;
+  text-align: right;
+  user-select: none;
+}
+#tank-panel .group {
+  color: var(--c);
+  margin-bottom: 2px;
+}
+/* the clickable label, e.g. "▸ Fish: 60" */
+#tank-panel summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 1px 0;
+}
+#tank-panel summary::-webkit-details-marker { display: none; }
+#tank-panel summary::before {
+  content: "▸ ";
+  display: inline-block;
+  transition: transform 0.15s;
+  opacity: 0.7;
+}
+#tank-panel .group[open] summary::before { transform: rotate(90deg); }
+#tank-panel summary:hover .name { text-decoration: underline; }
+/* the dropdown with the sliders */
+#tank-panel .slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  margin: 4px 0 8px;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 12px;
+  color: #d8dde8;
+  background: rgba(6, 10, 20, 0.75);
+  border-radius: 6px;
+}
+#tank-panel .slider-value { color: var(--c); }
+#tank-panel .slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--c);
+}
