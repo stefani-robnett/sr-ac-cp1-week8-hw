@@ -252,10 +252,11 @@
     .media-row.tall .embed   { aspect-ratio: 3 / 4; }
     .media-row.wide .embed   { aspect-ratio: 16 / 9; }  /* :::embed wide — for videos */
 
-    /* :::embed sketch — for the p5 boid tank (canvas is 600 x 400, so 3:2).
-       Never wider than the canvas, centered, and it shrinks on small screens. */
+    /* :::embed sketch — for the p5 fish tank (canvas is 680 x 800, taller than wide).
+       Same shape as the canvas so nothing gets cut off. Never wider than the
+       canvas, centered, and it shrinks on small screens. */
     .media-row.sketch { justify-content: center; }
-    .media-row.sketch .embed { aspect-ratio: 3 / 2; max-width: 600px; }
+    .media-row.sketch .embed { aspect-ratio: 680 / 800; max-width: 680px; }
 
     /* YouTube fallback when the page is opened straight from disk (file://) */
     .embed .yt-fallback { position: absolute; inset: 0; display: block; }
@@ -322,94 +323,95 @@
 
 ## Introduction
 
-For this assignment, I want to see if I can build a flock simulation and ultimately style it like a fish tank. I'll be following along with two youtube tuturoials to do so and try to avoid using AI until the styling portion. The reason I''m doing this is to get the fundamentals down and understand first, what a quadtree datastructure it, and second, how to run a flocking simulation.
-
-:::embed wide
-https://www.youtube.com/watch?v=7pxyIC_ZEwA
-:::
+For this assignment, I want to create a deep sea fish tank with a whole food chain of creatures. Those creatures relationships will be largely based on whethor or not they get eaten, hunted, or are the ones hunting. My top of the food chain is going to be a lantern fish, those guys that have the cool lightbulb right in front of their face so other smaller fish come over and basically swim right into their mouths. My smaller creatures will include everything from carbon sediment, the worms that eats the sediment,  the mantis shrimp that eat the worms, a school of deepsea fish that eat the shrimp and worms, and of course, my lantern fish. 
 
 
-##Intro to Quadtrees and setting up a particle system
+##Planning my system
 
-A quadtree is kind of like a special map that helps you look for data in a subdivided space. Essentially by calling recursion functions, you can subdivide squares onto themselves to make smaller and smaller squares, and you can set the parameters and rules by which the subdivisions take place. It helps to look for and run scripts on subdivisions of objects in the space efficiently without crashing your code. 
+To think through the system with all of my object types, their attributes and relationships I created a UML diagram and quick layout of the tank. 
 
 :::images
-![Quadtree Iteration 1](assets/4quad-subdivide.png) 
+![UML diagram](assets/UML-diagram.png)
 :::
-At around 21 minutes into the tutorial, I was able to create a quadtree with 4 quadtrands and 2 points displaying randomly across the canvas. To do so I created a recursive function to set up the internal quadtrant boundaries and set the point capacity to 2. 
+:::images
+![Tank layout sketch](assets/UML-diagram.png) 
+:::
+
+I am going to start by setting up my canvas, then move from the top of the foodchain down. I'll be reusing code from another asignment where I created boids with flocking behaviors that mimicked a school of fish being eaten by a shark. (Same concept, different flocking behaviors for the fish.)
+
+## Setting up my tank and creatures
+
+I created a tank thats 640px by 800px, with a nice background gradient representing deep sea. 
+
+Every fish is a boid, which I renamed from the previous code to "fish." I left a fish counter in the top right corner of the tank so you could see how many fish there are. 
 
 :::images
-![Flock behavior play](assets/flock-behavior.png) 
+![Tank setup with fish and lantern fish and quadtree structure](assets/tank-setup.png) 
 :::
 
-If you mess around with the capa city and the num variable in the sketch.js file, you can manipulate the composition. Adding a higer capacity to num ratio will make the quadtree subdivide to accomodate the low capacity per quadrant - in otherwords, more points means more boundaries are needed to accomodate the points. 
+I decided to create a separate creature javascript file every time we create a creature and call each creature into the sketch.js file so that we can easily find and manipulate their behaviors. 
 
-If you decrease the num to quadtree ratio, like capacity 10 to num 10, then you get one quadrant with 10 points. 
+I added a worm file, constructed with a series of elipses that change and update position based on the last elipse, so that they look like they're wriggling and moving across the screen. 
+
+I also added the sediment as little purple 4px dots that float down the tank and build up on the floor. 
 
 :::images
-![Quadtree Iteration 2](assets/t1-final-composition.png) 
-:::
-The tutorial concludes with applying a collision detector which turns the points magenta when they collide with other points in the system. The quadtree keeps the code from crashing with 1500 points randomly updating and colliding. 
-
-## Intro to Boids & Flocking Simulation
-
-Again I followed the second part of Patt Vira's tutorial which covers generating a flocking simulation. A boid is a word made up by a guy named Craig Reynolds who coined the term as a blend between a bird-oid object or birdlike object, in which the system works based on 3 steering principles: cohesion, alignment, and separation. In the tutorial we encode those three steering forces to manipulate the flock behaviors.
-
-:::embed wide
-https://www.youtube.com/watch?v=AMugNCfP1NA
-:::
-
-In the video, she lays out that for our vectors that will be applied throughout the tutorial, in which we encode force = mass * acceleration, we will be setting force to 1, so that force = acceleration (to keep things simple). 
-(This may be something I play with in a user interface for a different assignment.) 
-
-We need to think through setting up the desired velocity. In the autonomous system, each agent has its own velocity. But when we encode the desired velocity, it is refering to the average velocity of all of the agents, so that ultimately the system of agents seems to be moving with its neighbor.
-
-Cohesion is the steering behavior refering to agents positions, which forces them to move together, but not running into eachother. That final behavior is governed by separation.
-
-By minte 11 of the tutorial, you've created a boid and set the acceleration, position, and velocity. You can see what happens when you start manipluating the x and why values of the acceleration vectors. For example adding 0.1= x, and y =0 makes the boid drift and accelerate to the right.
-
-
+![worm construction](assets/worm.png)
+::: 
 :::images
-![Quadtree Iteration 2](assets/quadtree-capacity-play4.png) 
-![Quadtree Iteration 3](assets/quadtree-capacity-play3.png) 
-![Quadtree Iteration 4](assets/quadtree-capacity-play2.png)
-![Quadtree Iteration 5](assets/quadtree-capacity-play1.png)  
-:::
+![worms in tank](assets/worms1.png)
+::: 
+:::images 
+![lots of worms in tank](assets/worms2.png) 
+::: 
 
-At the end of the video, you've gotten yourself a really pretty little flock simulation with a 1000 2px boids flocking across a boid grid. again the boid grid serves the crucial function of allowing large numbers of boids to interact in the system without crashing the code. 
+## Refining creature behaviors
 
-## Turning my simulation into an acquarium tank. 
+Ok so let's review our creature behaviors: 
 
-I started by messing around with the colors of the simulation. I also slowed down the maxSpeed to .8 and the maxForce to .2 to make the simulation feel more like it's in water. 
+## Sediment
 
-I then started to experiment with AI, prompting to see if we could get some repulsion with a mouse cursor. The idea here is to have a shark in the fishtank that the user can steer, and as the user moves this shark around, the fish will be repelled but still flock. The first iteration looked good, but I wanted to make a couple more changes. 
+Sediment is technically carbon particles from rotting creatures from other parts of the ocean called deep sea snow. That sediment just drifts to the bottom. 
 
-First, I wanted to make the shark eat any dot it comes into contact with by turning the boid red on collision with the shark and make it disapear. I wanted to add a boid count at the bottom of the tank so that you could see how many boids are in the system as you go around eating boids. 
+The behaviors are summarized by: 
+Sinking: specks sink very slowly (0.12–0.25px per frame), drifting gently side to side.
+Piling up: they land on top of the floor's top edge and stack into a pile. A speck rolls into a lower neighboring spot so the pile spreads out like sand.
+Fading: a speck that sits on the floor for 60 seconds without being eaten fades away over its last 3 seconds.
+Eaten by: hungry fish (falling or landed) and hungry worms (landed only).
 
-:::images
-![Quadtree Iteration 2](assets/shark-1.png) 
-![Quadtree Iteration 3](assets/shark-2.png) 
-![Quadtree Iteration 4](assets/shark-3.png) 
-:::
+## Worms
 
-I then prompted to get the acceleration of the boids to increase as the cursor shark comes closer so that they swim away faster as they are repelled, and then return back to their normal acceleration patterns. The effect was awesome, and I turned it into a little game where you can try to eat all the boids in the tank by referring to the boid count in the upper right corner. 
+Ocean floor wormslive on the ocean floor. They wriggle and feed on the sediment when they get hungry. 
 
-From Claude on the changes:
-----------------------
-- All the changes are in boid.js. Each boid has a new this.panic value from 0 (calm) to 1 (terrified). 
-- Getting scared, in flee(): when the cursor is within repelRadius, the boid works out how close it is. That's 0 at the edge of the range and 1 right at the cursor. Panic rises to that number.
-Faster top speed, in currentMaxSpeed(): the speed limit goes from normal (maxSpeed) at panic 0 up to 5× normal at panic 1. Both flee() and update() use it, so the boid both wants to go faster and is allowed to.
-- Harder push: the flee force ranges from 3× maxForce at the edge of the range to 10× right next to the cursor, so close boids pick up speed more quickly.
-- Calming down, in update(): every frame panic is multiplied by 0.97, so it fades toward 0. As it fades, the speed limit shrinks and the boid slows back down. Its normal flocking forces also pull it back toward normal speed.
+The behaviors are summarized by: 
 
-Settings you can change in the Boid constructor:
-- panicSpeed = 5: how much faster a fully panicked boid can go. Try 3 for a gentler burst or 8 for a wild one.
-- panicFade = 0.97: how quickly they calm down. At 0.99 they stay fast for several seconds; at 0.9 they're back to normal almost right away.
-------------------------
+Crawling: worms crawl left or right along the floor (0.3px per frame) and turn around at the walls.
+Hunger: each frame a full worm has a 0.1% chance of getting hungry, roughly once every 17 seconds. It stays hungry for 8–15 seconds, or until it eats.
+Foraging: a hungry worm smells landed sediment within 120px of its head. It turns toward the nearest speck, climbs up or down to it (0.2px per frame) and eats it. If nothing is in range, it climbs toward the top of the floor, where the sediment piles up.
+Resting: a full worm slowly sinks back to the depth where it started.
+Predators: hungry fish eat worms.
 
-I love the way this project came out. Hoping I can build on it for the object-oriented assignment and add more creatures with more interactions. 
+## Fish
+Fish swim around the deep sea and feed on both sediment and worms. They get hungry, and go hunting. They also school, which is why they are constructed as boids. 
 
+Schooling: each fish lines up with, moves toward and keeps a little space from other fish within 30px (perceptionRadius). The neighbors come from the quadtree, filtered to fish only.
+Walls: fish bounce off the tank walls.
+Hunger: each frame a full fish has a 0.05% chance of getting hungry, which works out to roughly once every 30 seconds per fish. It stays hungry for 16–30 seconds, or until it eats.
+Hunting: a hungry fish smells food within 150px and swims to the nearest piece, whether that's a worm or a speck of sediment, falling or landed. Eating anything ends its hunger. If no food is in range, it dives toward the floor.
+The cursor:
+Hungry fish swim straight at the cursor once it's within 30px, as if it were bait.
+Full fish flee from the cursor within 60px. The closer it is, the more they panic, up to 5× normal speed, and the panic fades over time.
+Getting caught: a fish that touches the cursor dot turns red, freezes, and disappears after 1 second.
 
+## Lantern fish
+The mighty lantern fish is your cursor. It glows and attracts only the hungry fish. Otherwise it repells the fish and causes them to panick. You can act like the lantern fish and chase fish, hunt and kill them. The lantern fish does not feed only anything other than fish.
+
+## Final edits
+TBH I was pretty proud of my tank. My only note was that the attraction of fish to the lantern wasn't really apparent. I asked claude at this point to make some fish "stupid." That way when a fish is stupid and within proximity of the lantern fish, it would get eaten. 
+
+I really like how this tweak turned out because it makes hunting the fish a lot of fun. Sometimes you get a school of fish forming as you drift around with your lantern, and then when you go to chase them you find some are stupid, and some were just following their stupid friends. The non-stupid ones try to swim away when you chase them. 
+
+I didn't get a chance to add mantis shrimp - but i just may over the holidays. I've become very invested in my acquatic simulations lately. 
 
 </script>
 

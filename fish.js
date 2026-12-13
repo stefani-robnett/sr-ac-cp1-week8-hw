@@ -1,6 +1,6 @@
 
 
-class Boid {
+class Fish {
     constructor(x,y){
         this.position = createVector(x,y);
         this.velocity = p5.Vector.random2D();
@@ -9,13 +9,69 @@ class Boid {
         this.maxSpeed = 1;
         this.maxForce = 0.2;
         this.size = 14; // 30% smaller than the original 20
-        this.caughtAt = null; // the time (in ms) the cursor dot touched this boid
+        this.caughtAt = null; // the time (in ms) the cursor dot touched this fish
 
         // panic goes from 0 (calm) to 1 (terrified). It jumps up when the
         // cursor gets close, then slowly fades back to 0.
         this.panic = 0;
         this.panicSpeed = 5;    // at full panic, top speed is this many times normal
         this.panicFade = 0.97;  // each frame panic is multiplied by this (closer to 1 = slower calm-down)
+
+        // hunger: every now and then a fish randomly gets hungry and goes
+        // looking for a worm. It stops when it eats one or gives up.
+        this.isEating = false;
+        this.eatingUntil = 0;         // the time (ms) this fish gives up hunting
+        this.hungerChance = 0.0005;   // chance per frame that a calm fish gets hungry
+        this.smellRadius = 150;       // how far away a hungry fish can find a worm
+
+        // stupid fish fall for the lantern fish every time (see stupidFraction in sketch.js)
+        this.isStupid = random() < stupidFraction;
+    }
+
+    // randomly switch isEating on, and back off once the fish has hunted too long
+    updateHunger(){
+        if (!this.isEating && random() < this.hungerChance){
+            this.isEating = true;
+            this.eatingUntil = millis() + random(16000, 30000); // hungry for 16–30 seconds
+        } else if (this.isEating && millis() > this.eatingUntil){
+            this.isEating = false;
+        }
+    }
+
+    // foodPoints: quadtree Points (within smellRadius) whose userData is food,
+    // either a Worm or a Sediment speck. Swims to the nearest one and eats it
+    // when it gets there. With no food in range, the fish dives toward the floor.
+    hunt(foodPoints){
+        if (foodPoints.length === 0){
+            let dive = createVector(0, this.maxForce * 0.5);
+            this.acceleration.add(dive);
+            return;
+        }
+
+        // find the closest bit of food (a worm segment or a sediment speck)
+        let nearest = foodPoints[0];
+        let nearestDist = Infinity;
+        for (let p of foodPoints){
+            let d = dist(this.position.x, this.position.y, p.x, p.y);
+            if (d < nearestDist){
+                nearest = p;
+                nearestDist = d;
+            }
+        }
+
+        // close enough to bite: the food is eaten and the fish is full
+        if (nearestDist < this.size / 2 + 3){
+            nearest.userData.eaten = true;
+            this.isEating = false;
+            return;
+        }
+
+        // otherwise steer toward it
+        let steering = p5.Vector.sub(createVector(nearest.x, nearest.y), this.position);
+        steering.setMag(this.currentMaxSpeed());
+        steering.sub(this.velocity);
+        steering.limit(this.maxForce * 2);
+        this.acceleration.add(steering);
     }
 
     // the speed limit right now: normal when calm, faster when panicking
@@ -23,12 +79,12 @@ class Boid {
         return this.maxSpeed * lerp(1, this.panicSpeed, this.panic);
     }
 
-    // has the cursor dot touched this boid yet?
+    // has the cursor dot touched this fish yet?
     isCaught(){
         return this.caughtAt !== null;
     }
 
-    // check if this boid is touching a dot at (x, y) with diameter dotSize
+    // check if this fish is touching a dot at (x, y) with diameter dotSize
     checkCaught(x, y, dotSize){
         if (this.isCaught()) return;
         let distance = dist(this.position.x, this.position.y, x, y);
@@ -43,7 +99,7 @@ class Boid {
         return this.isCaught() && millis() - this.caughtAt > 1000;
     }
 
-    // keep the boid inside the tank: if it reaches a wall, push it back
+    // keep the fish inside the tank: if it reaches a wall, push it back
     // inside and flip its velocity so it bounces off
     edges(){
         let left = borderSize + this.size/2;
@@ -68,13 +124,13 @@ class Boid {
         }
     }
 
-    alignment(boids){
+    alignment(fishes){
         let steering = createVector();
         let total = 0; 
-        for (let i=0; i<boids.length; i++){
-            let distance = dist(this.position.x, this.position.y, boids[i].position.x, boids[i].position.y)
-            if(boids[i] != this && distance < perceptionRadius){
-                steering.add(boids[i].velocity);
+        for (let i=0; i<fishes.length; i++){
+            let distance = dist(this.position.x, this.position.y, fishes[i].position.x, fishes[i].position.y)
+            if(fishes[i] != this && distance < perceptionRadius){
+                steering.add(fishes[i].velocity);
             total += 1;
             }
         }
@@ -88,15 +144,15 @@ class Boid {
         return steering;
     }
 
-    cohesion(boids){
+    cohesion(fishes){
         let steering = createVector();
         let total =0;
 
-        for (let i=0; i<boids.length; i++){
-            let distance = dist(this.position.x, this.position.y, boids[i].position.x, boids[i].position.y);
+        for (let i=0; i<fishes.length; i++){
+            let distance = dist(this.position.x, this.position.y, fishes[i].position.x, fishes[i].position.y);
 
-            if (boids[i] != this && distance < perceptionRadius){
-                steering.add(boids[i].position);
+            if (fishes[i] != this && distance < perceptionRadius){
+                steering.add(fishes[i].position);
                 total += 1;
             }
             
@@ -112,14 +168,14 @@ class Boid {
         return steering;
     }
 
-    separation (boids){
+    separation (fishes){
         let steering = createVector();
         let total =0;
 
-        for (let i=0; i<boids.length; i++){
-            let distance = dist(this.position.x, this.position.y, boids[i].position.x, boids[i].position.y);
-            if (boids[i] != this && distance< perceptionRadius){
-                let neighborVector = p5.Vector.sub(this.position, boids[i].position);
+        for (let i=0; i<fishes.length; i++){
+            let distance = dist(this.position.x, this.position.y, fishes[i].position.x, fishes[i].position.y);
+            if (fishes[i] != this && distance< perceptionRadius){
+                let neighborVector = p5.Vector.sub(this.position, fishes[i].position);
                 neighborVector.div(distance);
                 steering.add(neighborVector);
                 total += 1;
@@ -135,14 +191,27 @@ class Boid {
         return steering;
     }
 
-    flock(boids){
-        let alignment = this.alignment(boids);
-        let cohesion = this.cohesion(boids);
-        let separation = this.separation(boids);
+    flock(fishes){
+        let alignment = this.alignment(fishes);
+        let cohesion = this.cohesion(fishes);
+        let separation = this.separation(fishes);
 
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(separation);
+    }
+
+    // a hungry fish mistakes the cursor for food: if it's within radius,
+    // swim straight at it (which usually means getting caught)
+    lure(target, radius){
+        let distance = dist(this.position.x, this.position.y, target.x, target.y);
+        if (distance >= radius) return;
+
+        let steering = p5.Vector.sub(target, this.position); // points TOWARD the target
+        steering.setMag(this.currentMaxSpeed());
+        steering.sub(this.velocity);
+        steering.limit(this.maxForce * 3); // stronger than flocking or hunting, so it wins
+        this.acceleration.add(steering);
     }
 
     // steer away from a target point (like the cursor) when it's close
@@ -171,7 +240,7 @@ class Boid {
         this.position.add(this.velocity);
         this.velocity.add(this.acceleration);
         // speed limit rises with panic; as panic fades the limit shrinks
-        // and the boid slows back down to its normal speed
+        // and the fish slows back down to its normal speed
         this.velocity.limit(this.currentMaxSpeed());
         this.acceleration.mult(0);
 
@@ -184,6 +253,8 @@ class Boid {
         noStroke();
         if (this.isCaught()){
             fill(255, 0, 0); // red once the cursor dot touches it
+        } else if (this.isEating){
+            fill(170, 215, 255); // lighter blue while hunting for a worm
         } else {
             fill(97, 162, 255);
         }
